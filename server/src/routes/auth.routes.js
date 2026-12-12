@@ -1,0 +1,22 @@
+const router = require('express').Router();
+const { rateLimit } = require('express-rate-limit');
+const ctrl = require('../controllers/auth.controller');
+const v = require('../validators/auth.validators');
+const validate = require('../middleware/validate');
+const auth = require('../middleware/auth');
+
+// Slow down password guessing.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 50,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { success: false, message: 'Too many attempts, please try again later' },
+});
+
+router.post('/register', authLimiter, v.register, validate, ctrl.register);
+router.post('/login', authLimiter, v.login, validate, ctrl.login);
+router.get('/me', auth, ctrl.me);
+
+module.exports = router;
