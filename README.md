@@ -135,7 +135,7 @@ The logged-in screens use the same palette and fonts but stay calm: there's no h
 **Prerequisites:** Node.js 20+ and MongoDB (a local install, Docker, or a free MongoDB Atlas cluster).
 
 ```bash
-git clone https://github.com/<your-username>/apptrack.git
+git clone https://github.com/nakultt/apptrack.git
 cd apptrack
 npm run install:all
 ```
