@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const User = require('../models/User');
@@ -25,6 +26,22 @@ exports.login = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, token: signToken(user), user });
+});
+
+/**
+ * Creates a throwaway guest account and logs it in, so the app can be used without signing up.
+ * The email uses the reserved `.invalid` domain and the password is random and never returned,
+ * so nobody can log in to a guest account with a password: the token is the only way in.
+ * A guest is a normal user in every other way, so all data isolation rules still apply.
+ */
+exports.guest = asyncHandler(async (_req, res) => {
+  const user = await User.create({
+    name: 'Guest',
+    email: `guest-${crypto.randomUUID()}@guest.apptrack.invalid`,
+    password: crypto.randomBytes(24).toString('hex'),
+    isGuest: true,
+  });
+  res.status(201).json({ success: true, token: signToken(user), user });
 });
 
 exports.me = (req, res) => {

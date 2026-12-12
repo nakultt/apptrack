@@ -25,7 +25,7 @@ export default function Dashboard() {
     <>
       <div className="page-head">
         <div>
-          <h1>Hi, {user.name.split(' ')[0]}</h1>
+          <h1>Hi, {user.isGuest ? 'there' : user.name.split(' ')[0]}</h1>
           <p className="muted">Here’s where your job search stands.</p>
         </div>
         <Link to="/applications/new" className="btn btn-primary">+ Add application</Link>

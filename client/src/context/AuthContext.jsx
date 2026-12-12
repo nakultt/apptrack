@@ -37,6 +37,8 @@ export function AuthProvider({ children }) {
     loading,
     login: (creds) => authenticate('login', creds),
     register: (details) => authenticate('register', details),
+    // Try the app without an account: the server creates a temporary guest user.
+    loginAsGuest: () => authenticate('guest'),
     logout,
   };
 

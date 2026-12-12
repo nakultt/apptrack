@@ -81,3 +81,40 @@ describe('GET /api/auth/me', () => {
     assert.equal(bad.status, 401);
   });
 });
+
+describe('POST /api/auth/guest', () => {
+  it('creates a guest account that can use the app straight away', async () => {
+    const res = await request(app).post('/api/auth/guest');
+
+    assert.equal(res.status, 201);
+    assert.equal(typeof res.body.token, 'string');
+    assert.equal(res.body.user.isGuest, true);
+    assert.equal(res.body.user.name, 'Guest');
+    assert.equal(res.body.user.password, undefined);
+
+    const auth = { Authorization: `Bearer ${res.body.token}` };
+    const me = await request(app).get('/api/auth/me').set(auth);
+    assert.equal(me.status, 200);
+    assert.equal(me.body.user.isGuest, true);
+
+    const created = await request(app).post('/api/applications').set(auth).send({ company: 'Acme', role: 'Intern' });
+    assert.equal(created.status, 201);
+  });
+
+  it('gives every guest a separate account, so guests cannot see each other\'s data', async () => {
+    const a = await request(app).post('/api/auth/guest');
+    const b = await request(app).post('/api/auth/guest');
+    assert.notEqual(a.body.user._id, b.body.user._id);
+    assert.notEqual(a.body.user.email, b.body.user.email);
+
+    await request(app).post('/api/applications').set({ Authorization: `Bearer ${a.body.token}` }).send({ company: 'Acme', role: 'Intern' });
+    const list = await request(app).get('/api/applications').set({ Authorization: `Bearer ${b.body.token}` });
+    assert.equal(list.status, 200);
+    assert.equal(list.body.data.length, 0);
+  });
+
+  it('marks regular accounts as not guests', async () => {
+    const res = await request(app).post('/api/auth/register').send(valid);
+    assert.equal(res.body.user.isGuest, false);
+  });
+});

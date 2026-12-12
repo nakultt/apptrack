@@ -57,7 +57,7 @@ function useParallax(rootRef) {
 /** One page for both login and register; `mode` decides which fields and endpoint are used. */
 export default function AuthPage({ mode }) {
   const isRegister = mode === 'register';
-  const { user, login, register } = useAuth();
+  const { user, login, register, loginAsGuest } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const pageRef = useRef(null);
@@ -66,10 +66,12 @@ export default function AuthPage({ mode }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
 
   useParallax(pageRef);
 
-  if (user) return <Navigate to="/" replace />;
+  // Already logged in (or just logged in): go back to the page that sent us here, or home.
+  if (user) return <Navigate to={location.state?.from?.pathname || '/'} replace />;
 
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -107,6 +109,20 @@ export default function AuthPage({ mode }) {
       setSubmitting(false);
     }
   };
+
+  const onGuest = async () => {
+    setMessage('');
+    setGuestLoading(true);
+    try {
+      await loginAsGuest();
+      navigate(location.state?.from?.pathname || '/', { replace: true });
+    } catch (err) {
+      setMessage(parseError(err).message);
+      setGuestLoading(false);
+    }
+  };
+
+  const busy = submitting || guestLoading;
 
   return (
     <div className="auth-page" ref={pageRef}>
@@ -168,10 +184,16 @@ export default function AuthPage({ mode }) {
               label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password}
               autoComplete={isRegister ? 'new-password' : 'current-password'}
             />
-            <button className="btn btn-primary btn-block" disabled={submitting}>
+            <button className="btn btn-primary btn-block" disabled={busy}>
               {submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Log in'}
             </button>
           </form>
+
+          <div className="auth-divider"><span>or</span></div>
+          <button type="button" className="btn btn-block btn-guest" onClick={onGuest} disabled={busy}>
+            {guestLoading ? 'Setting things up…' : 'Continue without an account'}
+          </button>
+          <p className="guest-note">Try it now. Guest data stays until you log out.</p>
 
           <p className="auth-switch">
             {isRegister ? 'Already have an account? ' : 'New here? '}

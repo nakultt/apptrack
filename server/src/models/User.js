@@ -6,6 +6,8 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 8, select: false },
+    // Guest accounts are created by POST /api/auth/guest so the app can be tried without signing up.
+    isGuest: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

@@ -13,6 +13,7 @@ When you apply to dozens of roles, the details end up spread across emails, spre
 | Area | What it does |
 |---|---|
 | **Accounts** | Register and log in with email and password. Passwords are hashed with bcrypt and sessions use JWT. The session is restored on reload, and the user is logged out automatically when the token expires. |
+| **Guest mode** | "Continue without an account" on the login page creates a temporary guest account in one click, so the whole app can be tried without signing up. Guests get their own isolated data, a "Guest mode" label in the top bar, and a warning before logging out (a guest has no password, so logging out loses access to their data). |
 | **Applications CRUD** | Add, view, edit and delete applications with company, role, status, location, job URL, stipend/salary, applied date, follow-up date and notes. |
 | **Status pipeline** | `Wishlist → Applied → Interview → Offer / Rejected`. Status can be changed straight from the list. The applied date is filled in automatically when an application leaves *Wishlist*. |
 | **Search, filter, sort, paginate** | Search by company, role or location (debounced). Filter by status. Sort by last updated, company or follow-up date. Results are paginated server-side. Filters are stored in the URL, so a filtered view can be refreshed or linked to. |
@@ -79,6 +80,7 @@ All `/api/applications` routes need `Authorization: Bearer <token>`.
 |---|---|---|
 | POST | `/api/auth/register` | `{ name, email, password }` → `{ token, user }` |
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` |
+| POST | `/api/auth/guest` | No body → `{ token, user }` for a new guest account (`user.isGuest: true`). Limited to 20 per hour per IP. |
 | GET | `/api/auth/me` | Current user |
 | GET | `/api/applications` | List. Query: `status`, `search`, `sort` (`newest`, `oldest`, `company`, `followUp`), `page`, `limit` (max 100) |
 | POST | `/api/applications` | Create (`company` and `role` required) |
@@ -172,8 +174,9 @@ Production build of the frontend: `npm run build` (output in `client/dist`). Set
 npm test
 ```
 
-This runs **22 API tests** against a real in-memory MongoDB instance, so no database setup is needed. They cover:
+This runs **25 API tests** against a real in-memory MongoDB instance, so no database setup is needed. They cover:
 
+- Guest accounts: a guest can use the app straight away, every guest gets a separate account, and regular accounts aren't marked as guests
 - Register and login: password hashing, the password never being returned, duplicate emails (case-insensitive), the same error for a wrong password and an unknown email, missing or invalid tokens
 - CRUD, with database checks after each operation
 - Validation: required fields, status enum, URL, dates, negative salary, empty strings on update, invalid query parameters
@@ -192,6 +195,7 @@ After the redesign, every page was checked again at 1440px and 375px wide: no ho
 2. **Invalid validator chain.** `body('x').optional().withMessage(...)` crashed at startup because `optional()` can't take a message. **Fix:** the `requiredText()` helper builds the chain conditionally for create and update.
 3. **Jest couldn't connect to MongoDB.** The MongoDB 7 driver's handshake failed inside Jest's VM sandbox (`Missing required sub-document 'driver'`), while the same code worked in plain Node. **Fix:** switched to Node's built-in `node:test` runner, which doesn't sandbox modules and needs no extra dependency.
 4. **Stale list responses.** Typing fast in search could let an older, slower response overwrite a newer one. **Fix:** the effect ignores responses from requests that have been superseded.
+5. **Login ignored the page you came from.** After logging in from a redirect (for example opening `/applications` while logged out), the app always went to the dashboard. The login page's own `if (user) return <Navigate to="/" />` re-rendered before `navigate(from)` ran. **Fix:** that redirect now uses the saved `from` location too. Found while testing guest mode.
 
 ## Screenshots
 
@@ -252,6 +256,7 @@ _Overall: how Code0 fit into your workflow, what it was good at, and where you h
 
 - The JWT is stored in `localStorage`, which keeps the setup simple but is readable by any script on the page if an XSS bug existed. A production version would use an httpOnly cookie with refresh tokens.
 - There's no password reset or email verification.
+- Guest accounts are never cleaned up, and a guest can't turn their account into a normal one yet. A production version would delete old guest accounts with a scheduled job (or a MongoDB TTL index) and add an "upgrade to a full account" endpoint.
 - Search uses a case-insensitive regex. That's fine for one user's data, but it can't use indexes. At larger scale, a MongoDB text index or Atlas Search would be better.
 - Follow-up reminders only appear in the dashboard. No email or push notifications are sent.
 - Dates are stored as UTC midnight from the date picker, so the "overdue" check can be off by a day near midnight in some time zones.
