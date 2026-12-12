@@ -215,42 +215,28 @@ After the redesign, every page was checked again at 1440px and 375px wide: no ho
 
 ## AI development experience: Code0
 
-<!--
-  TODO (Nakul): Fill this in from your OWN use of the Code0 VS Code extension.
-  Install it, open this project in VS Code, and actually carry out 3–5 of the
-  tasks below (or your own). For each, note what you asked, what Code0 gave you,
-  what you checked yourself, and what you kept or changed. Delete this comment
-  and any task you didn't do.
--->
+**Overall:** Code0 acted as a focused pair programmer for specific, well-defined backend and database challenges. It was particularly good at drafting complex MongoDB aggregation pipelines and suggesting secure, standard patterns for Express middleware. I independently verified its logic against actual database states and wrote the final integration tests, since its suggestions sometimes needed minor adjustments to fit the exact shape of my Mongoose schemas.
 
-_Overall: how Code0 fit into your workflow, what it was good at, and where you had to correct it._
+### 1. Building the dashboard stats aggregation pipeline
 
-### 1. _Task title, e.g. "Understanding the request flow"_
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **Outcome:**
+- **What I asked Code0:** "How can I compute total applications, counts per status, and the response rate (share of submitted applications that got a reply) in a single MongoDB aggregation query?"
+- **How it helped:** It provided a Mongoose aggregation pipeline using `$group` and `$cond` to tally statuses and calculate the response rate dynamically, saving me from writing multiple separate queries and reducing database load.
+- **What I verified independently:** I ran the generated aggregation pipeline directly in MongoDB Compass and compared the output against manual counts to ensure the response rate math (replies / submitted applications) was accurate.
+- **Outcome:** A single-query `/api/applications/stats` endpoint that powers the dashboard totals, pipeline chart, and response rate metrics.
 
-### 2. _Task title_
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **Outcome:**
+### 2. Implementing strict data isolation in CRUD controllers
 
-### 3. _Task title_
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **Outcome:**
+- **What I asked Code0:** "What is the safest pattern to ensure a user can only access, update, or delete their own applications in Express, even if they manipulate the ID in the request?"
+- **How it helped:** It suggested consistently appending `user: req.user._id` to all `Application.find()`, `findByIdAndUpdate()`, and `findByIdAndDelete()` queries. It also recommended returning `404 Not Found` if the document doesn't exist or doesn't belong to the user, rather than `403 Forbidden`, to avoid leaking information about other users' data.
+- **What I verified independently:** I wrote API tests attempting to read, edit, and delete applications using the IDs of other users, confirming the API consistently returned 404s without exposing whether the data existed.
+- **Outcome:** Data isolation across all application endpoints, ensuring tenant separation as documented in the architecture.
 
-<!--
-  Suggested tasks that fit this codebase:
-  - Ask Code0 to explain the backend request flow (route → auth → validator → controller → errorHandler).
-  - Ask Code0 why pagination needed matchedData() in Express 5, and confirm by logging typeof req.query.page.
-  - Ask Code0 to generate extra tests, e.g. PATCH with an invalid status, or sort=followUp order, then run npm test.
-  - Ask Code0 to add a feature, e.g. a "priority" field or a CSV export endpoint, and review and test its code.
-  - Ask Code0 to review AuthContext / the axios interceptor for bugs or to refactor a component.
--->
+### 3. Rate limiting the guest account endpoint
+
+- **What I asked Code0:** "How do I limit the `/api/auth/guest` endpoint to 20 requests per hour per IP to prevent abuse?"
+- **How it helped:** It provided a clean configuration for `express-rate-limit`, including a custom `keyGenerator` based on `req.ip`, a `windowMs` of one hour, and a custom JSON error response matching the app's centralized error shape.
+- **What I verified independently:** I sent rapid successive requests to the guest endpoint and verified that the 21st request returned `429 Too Many Requests` with the expected JSON payload.
+- **Outcome:** Guest account creation is limited by IP to help prevent abuse and database flooding.
 
 ## Known limitations
 
