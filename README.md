@@ -19,7 +19,7 @@ When you apply to dozens of roles, the details end up spread across emails, spre
 | **Dashboard** | Totals, interviews, offers, response rate (share of submitted applications that got a reply), a per-status pipeline chart, and follow-ups due this week with overdue ones highlighted. Stats are computed with a MongoDB aggregation. |
 | **Validation & errors** | Validation runs on both client and server. Server errors come back per field and are shown under the matching input. All API errors use one consistent JSON shape. |
 | **Data isolation** | Every query is scoped to the logged-in user. One user can't read, edit or delete another user's data (this is covered by tests). |
-| **Responsive UI** | Works on desktop and mobile. On phones the landing form stacks under the hero and the applications table turns into one card per application. |
+| **Responsive UI** | Works on desktop and mobile. On phones the landing form stacks under the intro and the applications table turns into one card per application. |
 
 ## Tech stack
 
@@ -98,37 +98,25 @@ Status codes: `400` validation / bad id / bad JSON, `401` not logged in or bad t
 
 ## Design
 
-The UI follows a **colour-wheel** rule: one confident page colour, one off-white neutral, and one accent taken from the opposite side of the colour wheel. The page is cool (midnight navy), so the accent is warm (orange). The palette is split roughly 60 / 30 / 10.
+The UI is a light, modern theme built on a **colour-wheel** palette: a warm paper background, midnight-navy ink, and signal orange (navy's opposite on the colour wheel) as a rare accent.
 
-| Role | Name | Hex | Share | Used for | Contrast on `#0A1F44` |
-|---|---|---|---|---|---|
-| Dominant | Midnight Ink | `#0A1F44` | ~60% | Page background (cards are a slightly lighter `#0F2852`) | n/a |
-| Neutral | Paper Cream | `#F2EDE4` | ~30% | Text, headline, outlines | 13.9 : 1 |
-| Accent | Signal Orange | `#FF7A1A` | ≤10% | The word "OFFER", the plane's rim light, the round badge, primary buttons, the Offers count | 6.2 : 1 |
+| Role | Name | Hex | Used for | Contrast |
+|---|---|---|---|---|
+| Background | Paper | `#F7F6F2` | Page background (cards are white) | n/a |
+| Ink | Midnight Navy | `#0A1F44` | Text, primary buttons, the product card on the landing page | 15 : 1 on paper |
+| Accent | Signal Orange | `#FF7A1A` | Fills only: dots, focus ring, glow, the plane's rim light | n/a |
+| Accent (large text) | Deep Orange | `#E65C00` | The word "offer." and the Offers count | 3.3 : 1 (large text) |
+| Muted text | Slate | `#5B6475` | Secondary text | 5.5 : 1 on paper |
 
-The accent is rationed on purpose: if everything is orange, nothing stands out. Inside the app, status badges use five separate hues (slate, blue, amber, green, pink-red), each at least 7 : 1 on the card colour. Every badge also has a text label and a dot, so the status never depends on colour alone. Error text uses a pink-red so it can't be confused with the orange accent.
+Bright orange is too light for text on a light page (2.6 : 1), so it is only used as a fill. Large orange text uses the darker `#E65C00`. Status badges use dark text on a pastel fill (slate, blue, amber, green, red), and each badge has a dot and a text label, so status never depends on colour alone.
 
-**Fonts** (Google Fonts):
+**Fonts** (Google Fonts): **Inter** for everything (headline at weight 800 with tight letter-spacing), plus **Playfair Display italic** for the single word "*the*" in the headline.
 
-- **Anton**: display face, all caps, line-height 0.85. Used for the landing headline, page titles and big numbers.
-- **Playfair Display italic**: the small connector word ("LAND *the* OFFER").
-- **Inter**: body text, navigation and form fields (13 to 15px). Micro-labels are 11px uppercase with 0.25em letter-spacing.
+**Landing page** (`client/src/pages/AuthPage.jsx`). Login and register share one two-column layout. The left column has the headline "Land *the* offer.", a short pitch, three feature ticks, and a navy product card with sample applications and their status badges. A paper-plane photo flies out of the top edge of that card. The right column has the form in a white card. A faint dot grid fades out behind the content. The plane moves slightly with the mouse (parallax, off on touch screens), and all entrance animations and parallax are switched off when the system asks for reduced motion (`prefers-reduced-motion`).
 
-**Landing page** (`client/src/pages/AuthPage.jsx`). The login and register pages are a full-screen "word-wall + breakthrough" hero. A giant headline runs across about 90% of the width, and a paper-plane photo flies through it. The layers are stacked like this:
+**Hero image.** The paper planes were generated on my own GPU with a local text-to-image model (FLUX.3 Image Klein, run through a local OpenAI-compatible model server), not taken from a stock site. Several variants were generated, and the one where the plane fills the frame, the background is plain and the orange rim light is clearly visible was picked. The background was then removed with a small Python script (colour distance from the navy backdrop, holes filled, edges un-mixed from the backdrop). The plane was colour-graded towards the palette and exported as WebP (125 KB). The source PNGs are kept in `client/src/assets/hero/`.
 
-| z-index | Layer |
-|---|---|
-| 0 | Orange light beam and glow, film grain, drifting paper specks, a small blurred plane further back |
-| 1 | Headline "LAND the OFFER" |
-| 2 | Hero paper plane with a contact shadow |
-| 3 | Micro-labels, the round "START TRACKING" badge, the form card, and a copy of the headline that only shows "the", so the italic word sits in front of the plane |
-| 4 | Navigation |
-
-Moving the mouse shifts the layers by different amounts (3-depth parallax), which makes the scene feel deep. Parallax is off on touch screens. Every animation (entrance, specks, badge ring, parallax) is switched off when the system asks for reduced motion (`prefers-reduced-motion`). The form sits in a dark glass card on the right on desktop and stacks under the hero on phones.
-
-**Hero image.** The paper planes were generated on my own GPU with a local text-to-image model (FLUX.3 Image Klein, run through a local OpenAI-compatible model server), not taken from a stock site. Several variants were generated, and the one where the plane fills the frame, the background is plain and the orange rim light is clearly visible was picked. The background was then removed with a small Python script (colour distance from the navy backdrop, holes filled, edges un-mixed from the backdrop). The plane was colour-graded towards the palette (shadows towards navy, highlights towards cream, orange pixels left untouched) and exported as WebP (125 KB). The source PNGs are kept in `client/src/assets/hero/`.
-
-The logged-in screens use the same palette and fonts but stay calm: there's no hero image there, and orange is only used for primary buttons and the Offers number.
+Inside the app the same tokens are used: white cards on the paper background, navy primary buttons, and orange only where something deserves attention (the Offers number, focus rings).
 
 ## Setup and installation
 
@@ -268,7 +256,7 @@ _Overall: how Code0 fit into your workflow, what it was good at, and where you h
 - Follow-up reminders only appear in the dashboard. No email or push notifications are sent.
 - Dates are stored as UTC midnight from the date picker, so the "overdue" check can be off by a day near midnight in some time zones.
 - The rate limiter keeps counts in memory, so they reset on restart and aren't shared across multiple server instances.
-- Fonts are loaded from Google Fonts. Offline, the page falls back to system fonts (Impact / Georgia / system sans), which changes the look but not the layout.
+- Fonts are loaded from Google Fonts. Offline, the page falls back to system fonts (system sans / Georgia), which changes the look slightly but not the layout.
 - There are no automated frontend unit tests. The UI was verified with an end-to-end browser script.
 
 ## License

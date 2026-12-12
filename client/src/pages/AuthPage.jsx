@@ -6,26 +6,24 @@ import FormField from '../components/FormField';
 import planeImg from '../assets/hero/plane-cutout.webp';
 import planeBackImg from '../assets/hero/plane-depth-cutout.webp';
 
-/** Random positions for the drifting paper specks. Built once per mount, so re-renders don't move them. */
-function makeSpecks(count) {
-  return Array.from({ length: count }, () => {
-    const r = Math.random();
-    return {
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      size: `${1.5 + r * 4}px`,
-      opacity: 0.15 + r * 0.45,
-      blur: r > 0.75 ? '1.5px' : '0px',
-      delay: `${-Math.random() * 18}s`,
-    };
-  });
-}
+const FEATURES = [
+  'Track every role from wishlist to offer',
+  'Get reminded before a follow-up slips',
+  'See your response rate at a glance',
+];
+
+// Sample rows shown in the hero card, so visitors see what the app does before signing up.
+const PREVIEW = [
+  { company: 'Atlassian', role: 'Frontend Intern', status: 'applied' },
+  { company: 'Stripe', role: 'SWE Intern', status: 'interview' },
+  { company: 'Zerodha', role: 'Backend Intern', status: 'offer' },
+];
 
 /**
- * Mouse parallax: every child of `rootRef` with a `data-depth` attribute is shifted
- * against the pointer, by more the larger its depth. Uses the CSS `translate` property
- * so it doesn't fight the `transform` used by the entrance animations.
- * Skipped for touch screens and when the user prefers reduced motion.
+ * Subtle mouse parallax: every child of `rootRef` with a `data-depth` attribute moves
+ * against the pointer, more for larger depths. Uses the CSS `translate` property so it
+ * doesn't clash with `transform` in the entrance animations.
+ * Skipped on touch screens and when the user prefers reduced motion.
  */
 function useParallax(rootRef) {
   useEffect(() => {
@@ -62,15 +60,14 @@ export default function AuthPage({ mode }) {
   const { user, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const heroRef = useRef(null);
-  const [specks] = useState(() => makeSpecks(44));
+  const pageRef = useRef(null);
 
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useParallax(heroRef);
+  useParallax(pageRef);
 
   if (user) return <Navigate to="/" replace />;
 
@@ -111,100 +108,77 @@ export default function AuthPage({ mode }) {
     }
   };
 
-  // The round badge jumps to the form and focuses its first field (on mobile the form is below the hero).
-  const focusForm = (e) => {
-    e.preventDefault();
-    const first = document.getElementById(isRegister ? 'name' : 'email');
-    first?.focus({ preventScroll: true });
-    first?.closest('.auth-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   return (
-    <div className="auth-page" ref={heroRef}>
-      {/* z0: background light, grain and specks */}
-      <div className="hero-bg" aria-hidden="true">
-        <div className="hero-beam" />
-        <div className="hero-glow" />
-        <div className="hero-grain" />
-        <div className="hero-specks">
-          {specks.map((s, i) => (
-            <i key={i} style={{ left: s.left, top: s.top, width: s.size, height: s.size, opacity: s.opacity, filter: `blur(${s.blur})`, animationDelay: s.delay }} />
-          ))}
-        </div>
-      </div>
+    <div className="auth-page" ref={pageRef}>
+      <div className="auth-backdrop" aria-hidden="true" />
 
-      {/* z4: nav */}
-      <header className="hero-nav">
-        <Link to="/login" className="hero-logo" aria-label="AppTrack home">AppTrack</Link>
-        <Link to={isRegister ? '/login' : '/register'} className="hero-pill">
-          {isRegister ? 'Log in' : 'Create account'} <span aria-hidden="true">→</span>
+      <header className="auth-nav">
+        <Link to="/login" className="brand" aria-label="AppTrack home"><span className="brand-mark">A</span>AppTrack</Link>
+        <Link to={isRegister ? '/login' : '/register'} className="btn btn-outline">
+          {isRegister ? 'Log in' : 'Create account'}
         </Link>
       </header>
 
-      <div className="hero-stage">
-        {/* z1: the headline. Decorative, so screen readers get the card's h1 instead. */}
-        <div className="hero-headline-wrap" data-depth="0.015">
-          <p className="hero-headline" aria-hidden="true">
-            <span className="hl-word">Land</span>
-            <span className="hl-connector">the</span>
-            <span className="hl-word hl-hot">Offer</span>
+      <main className="auth-main">
+        <section className="auth-intro">
+          <p className="eyebrow"><span className="eyebrow-dot" />Job &amp; internship tracker</p>
+          <p className="display" aria-hidden="true">
+            Land <em>the</em> <span className="display-hot">offer.</span>
           </p>
-        </div>
-
-        {/* z2: back plane (blurred, small) and hero plane with contact shadow */}
-        <div className="hero-plane-back" data-depth="0.012" aria-hidden="true">
-          <img src={planeBackImg} alt="" />
-        </div>
-        <div className="hero-subject" data-depth="0.045" aria-hidden="true">
-          <div className="hero-shadow" />
-          <img className="hero-plane" src={planeImg} alt="" />
-        </div>
-
-        {/* z3: depth sandwich. An identical copy of the headline where only "the" is visible,
-            so the small italic word sits in front of the plane while LAND / OFFER stay behind it. */}
-        <div className="hero-headline-wrap hero-headline-front" data-depth="0.015" aria-hidden="true">
-          <p className="hero-headline">
-            <span className="hl-word">Land</span>
-            <span className="hl-connector">the</span>
-            <span className="hl-word hl-hot">Offer</span>
+          <p className="lead">
+            AppTrack keeps every application, status and follow-up in one calm place, so you can spend your time preparing instead of searching your inbox.
           </p>
-        </div>
+          <ul className="feature-list">
+            {FEATURES.map((f) => <li key={f}>{f}</li>)}
+          </ul>
 
-        {/* z3: micro-labels and badge */}
-        <p className="hero-tag hero-tag-tl">Applied · Interview · Offer</p>
-        <p className="hero-tag hero-tag-bl">Never miss a<br />follow-up</p>
-        <a href="#auth-form" className="hero-badge" onClick={focusForm} data-depth="0.03" aria-label="Start tracking">
-          <span>Start<br />tracking</span>
-        </a>
-      </div>
+          {/* Product card: navy panel, the paper plane flying out of its top edge, and sample rows */}
+          <div className="showcase" aria-hidden="true">
+            <div className="showcase-glow" />
+            <img className="showcase-plane-back" src={planeBackImg} alt="" data-depth="0.01" />
+            <ul className="showcase-rows">
+              {PREVIEW.map((r) => (
+                <li key={r.company}>
+                  <span className="showcase-company">{r.company}</span>
+                  <span className="showcase-role">{r.role}</span>
+                  <span className={`badge badge-${r.status}`}>{r.status[0].toUpperCase() + r.status.slice(1)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="showcase-plane" data-depth="0.03">
+              <img src={planeImg} alt="" />
+            </div>
+          </div>
+        </section>
 
-      {/* Form card: right side on desktop, below the hero on mobile */}
-      <section className="auth-card" id="auth-form">
-        <div className="brand brand-lg"><span className="brand-mark">A</span>AppTrack</div>
-        <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
-        <p className="muted">Keep every job and internship application in one place.</p>
+        <section className="auth-card" id="auth-form">
+          <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
+          <p className="muted">
+            {isRegister ? 'Start tracking your applications in under a minute.' : 'Log in to see where your job search stands.'}
+          </p>
 
-        {message && <div className="alert alert-error" role="alert">{message}</div>}
+          {message && <div className="alert alert-error" role="alert">{message}</div>}
 
-        <form onSubmit={onSubmit} noValidate>
-          {isRegister && (
-            <FormField label="Name" name="name" value={form.name} onChange={onChange} error={errors.name} autoComplete="name" />
-          )}
-          <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} autoComplete="email" />
-          <FormField
-            label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password}
-            autoComplete={isRegister ? 'new-password' : 'current-password'}
-          />
-          <button className="btn btn-primary btn-block" disabled={submitting}>
-            {submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Log in'}
-          </button>
-        </form>
+          <form onSubmit={onSubmit} noValidate>
+            {isRegister && (
+              <FormField label="Name" name="name" value={form.name} onChange={onChange} error={errors.name} autoComplete="name" />
+            )}
+            <FormField label="Email" name="email" type="email" value={form.email} onChange={onChange} error={errors.email} autoComplete="email" />
+            <FormField
+              label="Password" name="password" type="password" value={form.password} onChange={onChange} error={errors.password}
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+            />
+            <button className="btn btn-primary btn-block" disabled={submitting}>
+              {submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Log in'}
+            </button>
+          </form>
 
-        <p className="auth-switch">
-          {isRegister ? 'Already have an account? ' : 'New here? '}
-          <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Log in' : 'Create an account'}</Link>
-        </p>
-      </section>
+          <p className="auth-switch">
+            {isRegister ? 'Already have an account? ' : 'New here? '}
+            <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Log in' : 'Create an account'}</Link>
+          </p>
+        </section>
+      </main>
     </div>
   );
 }
